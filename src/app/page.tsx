@@ -399,18 +399,45 @@ function GuestbookSection() {
   }, []);
   useEffect(() => { load(); }, [load]);
 
-  const onSubmit = async (e: FormEvent) => {
-    e.preventDefault(); setError(null); setSuccess(false);
-    const n = name.trim(); const m = message.trim();
+    const onSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setSuccess(false);
+
+    const n = name.trim();
+    const m = message.trim();
+
     if (!n) return setError("Please share your name.");
     if (m.length < 4) return setError("Please write a slightly longer wish.");
+
     setSubmitting(true);
+
     try {
-      const r = await fetch("/api/wishes", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: n, message: m }) });
+      const r = await fetch("/api/wishes", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: n, message: m }),
+      });
       const d = await r.json();
-      if (!r.ok) setError(d.error || "Could not send your wish.");
-      else { setSuccess(true); setName(""); setMessage(""); load(); }
-    } catch { setError("Network error — please try again."); } finally { setSubmitting(false); }
+
+      if (!r.ok) {
+        setError(d.error || "Could not send your wish.");
+      } else {
+        // Show it on screen immediately
+        setWishes((prev) => [
+          { id: `temp-${Date.now()}`, name: n, message: m, created_at: new Date().toISOString() },
+          ...prev,
+        ]);
+        setSuccess(true);
+        setName("");
+        setMessage("");
+        load();
+      }
+    } catch {
+      setError("Network error — please try again.");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
